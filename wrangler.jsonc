@@ -2,9 +2,14 @@
   "name": "berretti",
   "compatibility_date": "2026-10-01",
   "main": "worker.js",
+  "workers_dev": true,
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/video/*"]
-  }
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "berretti.be", "custom_domain": true },
+    { "pattern": "www.berretti.be", "custom_domain": true }
+  ]
 }

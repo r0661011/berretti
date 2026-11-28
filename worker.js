@@ -1,4 +1,5 @@
-// Static assets ignore Range requests, which iOS Safari needs to play video.
+// Runs before static assets: sends www and http to https://berretti.be and adds Range
+// support for video, which static assets lack and iOS Safari needs.
 const RANGE = /^bytes=(\d*)-(\d*)$/;
 
 function parseRange(header, size) {
@@ -9,8 +10,23 @@ function parseRange(header, size) {
     return start <= end ? { start, end } : null;
 }
 
+const CANONICAL_HOST = "berretti.be";
+const ALIAS_HOSTS = new Set(["www.berretti.be"]);
+
+function canonicalRedirect(url) {
+    const isAlias = ALIAS_HOSTS.has(url.hostname);
+    const isInsecure = url.protocol === "http:" && url.hostname === CANONICAL_HOST;
+    if (!isAlias && !isInsecure) return null;
+    return Response.redirect(`https://${CANONICAL_HOST}${url.pathname}${url.search}`, 301);
+}
+
 export default {
     async fetch(request, env) {
+        const url = new URL(request.url);
+        const redirect = canonicalRedirect(url);
+        if (redirect) return redirect;
+        if (!url.pathname.startsWith("/video/")) return env.ASSETS.fetch(request);
+
         const asset = await env.ASSETS.fetch(request.url);
         const header = request.headers.get("Range");
         if (!header || asset.status !== 200) return asset;
